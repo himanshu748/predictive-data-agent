@@ -4,7 +4,7 @@ Upload a CSV, ask a plain-language question, and the agent decides whether the a
 
 The demo uses IBM's public Telco customer churn table.
 
-**Video:** _link added after upload_
+**Video:** [Predictive Data Agent — TabPFN-4 demo](https://youtu.be/SezpXFR9vGg)
 
 ## Why this is different from a chatbot over CSV
 
