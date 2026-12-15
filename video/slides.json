@@ -1,0 +1,83 @@
+{
+  "slides": [
+    {
+      "title": "Predictive Data Agent",
+      "bullets": [
+        "Upload a CSV. Ask a plain-language question.",
+        "The agent answers existing facts with SQL.",
+        "It answers unknown outcomes with TabPFN-4.",
+        "Demo dataset: IBM Telco customer churn, 7,043 rows."
+      ],
+      "narration": "This is Predictive Data Agent, a small tabular agent built around TabPFN four. The important split is simple: if the answer already exists in the table, the agent looks it up. If the answer is an unknown outcome, it predicts it. The demo uses the public IBM Telco churn file with about seven thousand customers.",
+      "footer": "Door 10 — Best Predictive Agent"
+    },
+    {
+      "title": "The routing decision",
+      "bullets": [
+        "A compact local LLM reads only the schema and question.",
+        "It returns strict JSON: route, target, task, rationale, SQL.",
+        "A deterministic fallback catches malformed or over-eager routing.",
+        "No OpenAI or Anthropic key is required."
+      ],
+      "narration": "The router is deliberately small. It sees the column names, types, and a few example values, then returns strict JSON. A clear lookup phrase such as how many is forced down the lookup path even if the model gets over-eager. If the local model fails entirely, a deterministic fallback still routes the question.",
+      "footer": "Local Qwen router + strict fallback"
+    },
+    {
+      "title": "Prediction question",
+      "bullets": [
+        "$ Which customers are most likely to churn?",
+        "route: prediction",
+        "target: Churn — task: classification",
+        "The agent splits labeled rows, fits TabPFN-4, and scores held-out customers."
+      ],
+      "narration": "Here is the prediction side. The question is: which customers are most likely to churn? The router selects the Churn column as the target and chooses classification. The agent fits TabPFN four on four thousand labeled rows and scores one thousand held-out rows, so the validation numbers are meaningful.",
+      "footer": "Actual CLI output from the demo run"
+    },
+    {
+      "title": "Prediction output",
+      "bullets": [
+        "5178-LMXOP: 0.937",
+        "3551-HUAZH: 0.909",
+        "6513-EECDB: 0.903",
+        "Validation: accuracy 0.796, ROC AUC 0.840",
+        "Strongest held-out signal: tenure"
+      ],
+      "narration": "The answer is not just a blob of text. It returns ranked customer identifiers with calibrated-looking probabilities, validation accuracy and ROC AUC, a confidence label, the strongest held-out signal, and data-quality warnings. In this run, tenure was the strongest permutation signal and the agent warned that customer I D behaves like an identifier.",
+      "footer": "ROC AUC 0.840 on held-out rows"
+    },
+    {
+      "title": "Lookup question",
+      "bullets": [
+        "$ How many customers use Fiber optic internet service?",
+        "route: lookup",
+        "SELECT COUNT(*) AS count FROM data",
+        "WHERE InternetService ILIKE '%Fiber optic%'",
+        "answer: 3,096"
+      ],
+      "narration": "Now the non-prediction case. Asking how many customers use fiber optic internet does not need a model prediction. The agent generates one constrained select statement, executes it through DuckDB, and returns three thousand ninety six. Only a single SELECT is accepted, so the lookup path stays narrow and inspectable.",
+      "footer": "DuckDB execution over the uploaded table"
+    },
+    {
+      "title": "Why this shape matters",
+      "bullets": [
+        "Lookup answers are exact and auditable.",
+        "Prediction answers carry validation metrics and uncertainty.",
+        "Data checks surface missingness, duplicates, imbalance, and ID-like columns.",
+        "Streamlit app and CLI use the same agent core."
+      ],
+      "narration": "The shape is what makes the agent useful. Exact questions stay exact. Predictive questions use TabPFN, but they still expose validation quality, uncertainty, feature signals, and data warnings. The same core runs behind both the command line demo and the Streamlit upload interface.",
+      "footer": "Exact when possible — predictive when needed"
+    },
+    {
+      "title": "Try it",
+      "bullets": [
+        "uv sync",
+        "uv run python scripts/fetch_demo_data.py",
+        "uv run python scripts/ask.py data/telco_churn.csv 'Which customers are most likely to churn?'",
+        "uv run streamlit run app.py"
+      ],
+      "narration": "The repository includes the demo data downloader, CLI, Streamlit app, tests, and the exact commands needed to reproduce both outputs. Thanks for watching.",
+      "footer": "github.com/himanshu748/predictive-data-agent"
+    }
+  ]
+}

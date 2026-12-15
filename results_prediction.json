@@ -1,0 +1,70 @@
+{
+  "route": "prediction",
+  "answer": "Prediction answer for `Churn` (classification):\n- 5178-LMXOP: 0.937\n- 3551-HUAZH: 0.909\n- 6513-EECDB: 0.903\n- 8098-LLAZX: 0.900\n- 9603-OAIHC: 0.886\n\nValidation: accuracy=0.796, roc_auc=0.840. Confidence: high.\nStrongest held-out signal: `tenure`.\nData checks: `customerID` is nearly unique per row and may behave like an identifier.",
+  "rationale": "The task is to predict the likelihood of churn based on the given customer data.",
+  "details": {
+    "target": "Churn",
+    "task": "classification",
+    "train_rows": 4000,
+    "predict_rows": 1000,
+    "metrics": {
+      "accuracy": 0.796,
+      "roc_auc": 0.8401026825824669
+    },
+    "top": [
+      {
+        "entity": "5178-LMXOP",
+        "score": 0.937498927116394
+      },
+      {
+        "entity": "3551-HUAZH",
+        "score": 0.9088923335075378
+      },
+      {
+        "entity": "6513-EECDB",
+        "score": 0.9030249714851379
+      },
+      {
+        "entity": "8098-LLAZX",
+        "score": 0.9003470540046692
+      },
+      {
+        "entity": "9603-OAIHC",
+        "score": 0.8855393528938293
+      }
+    ],
+    "feature_importance": [
+      {
+        "feature": "tenure",
+        "importance": 0.025000000000000022
+      },
+      {
+        "feature": "SeniorCitizen",
+        "importance": -0.0050000000000000044
+      },
+      {
+        "feature": "Dependents",
+        "importance": -0.0050000000000000044
+      },
+      {
+        "feature": "gender",
+        "importance": 0.0
+      },
+      {
+        "feature": "Partner",
+        "importance": 0.0
+      }
+    ],
+    "data_checks": {
+      "rows": 7043,
+      "columns": 21,
+      "missing_cell_rate": 0.0,
+      "duplicate_row_rate": 0.0,
+      "target_minority_rate": 0.2653698707936959,
+      "warnings": [
+        "`customerID` is nearly unique per row and may behave like an identifier"
+      ]
+    },
+    "seconds": 38.85177152699998
+  }
+}
