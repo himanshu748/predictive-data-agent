@@ -15,6 +15,21 @@ The agent is deliberately split into two paths:
 
 The router can run fully locally with a small Qwen GGUF model through `llama-cpp-python`. An OpenAI-compatible endpoint can be used instead, but it is not required. There is a deterministic fallback when the local model returns malformed JSON or no language model is configured.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Q[Question + CSV] --> R{Router<br/>local Qwen, OpenAI-compatible,<br/>or deterministic fallback}
+    R -- lookup --> V[SQL guard<br/>one SELECT only]
+    V --> D[(DuckDB sandbox<br/>table `data`, no file or network access)]
+    D --> A[Answer + SQL shown]
+    R -- prediction --> T[Pick target<br/>classification or regression]
+    T --> C[Data checks<br/>missing, duplicates, IDs, imbalance]
+    C --> P[TabPFN-4 fit on labeled rows<br/>random held-out validation]
+    P --> S[Scores + metrics +<br/>permutation importance]
+    S --> A2[Answer + validation shown]
+```
+
 ## Demo results
 
 On `data/telco_churn.csv` (7,043 rows, 21 columns):
@@ -72,6 +87,7 @@ Environment variables:
 ## Safety and failure behavior
 
 - Lookup execution accepts only a single statement starting with `SELECT`; the dataframe is registered as the DuckDB table `data`.
+- The DuckDB connection is opened with `enable_external_access=false` and its configuration locked, so a model-written `SELECT` cannot call `read_text`, `read_csv` or similar table functions on local files or URLs. Before this guard, a single `SELECT * FROM read_text('/some/path')` would have passed the statement check.
 - The router must return an exact target column. If it cannot, a deterministic target guess is used and exposed in the execution details.
 - Numeric targets with more than 20 distinct values are treated as regression; other targets are classification.
 - If labeled rows are unavailable or too few, the agent raises an explicit error instead of fabricating predictions.
