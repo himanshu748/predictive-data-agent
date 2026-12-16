@@ -227,14 +227,26 @@ class PredictiveDataAgent:
         except Exception:  # noqa: BLE001 - importance is explanatory, not required for an answer
             return []
 
+    @staticmethod
+    def _sandboxed_connection(frame: pd.DataFrame) -> duckdb.DuckDBPyConnection:
+        """In-memory DuckDB that can see only the registered dataframe.
+
+        A single SELECT can still call table functions such as ``read_text`` or
+        ``read_csv`` on local paths or URLs, so file and network access are disabled
+        and the configuration is locked before any model-written SQL runs.
+        """
+        con = duckdb.connect(config={"enable_external_access": False})
+        con.register("data", frame)
+        con.execute("SET lock_configuration = true")
+        return con
+
     def _lookup(self, frame: pd.DataFrame, question: str, decision: RouteDecision) -> AgentResult:
         sql = decision.sql or self._fallback_sql(frame, question)
         if not sql:
             raise ValueError("Could not translate lookup question into a safe SELECT")
         if not re.match(r"^\s*select\b", sql, re.IGNORECASE) or ";" in sql.strip().rstrip(";"):
             raise ValueError("Only a single SELECT statement is allowed")
-        con = duckdb.connect()
-        con.register("data", frame)
+        con = self._sandboxed_connection(frame)
         result = con.execute(sql).df()
         answer = result.to_markdown(index=False)
         return AgentResult(
