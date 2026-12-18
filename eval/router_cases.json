@@ -1,0 +1,20 @@
+[
+  {"q": "Which customers are most likely to churn?", "route": "prediction", "target": "Churn"},
+  {"q": "Predict which customers will churn next month.", "route": "prediction", "target": "Churn"},
+  {"q": "What is the churn risk for each month-to-month customer?", "route": "prediction", "target": "Churn"},
+  {"q": "Estimate the probability that each customer leaves.", "route": "prediction", "target": "Churn"},
+  {"q": "How many customers with fiber optic will churn next month?", "route": "prediction", "target": "Churn"},
+  {"q": "Forecast the monthly charges for each customer.", "route": "prediction", "target": "MonthlyCharges"},
+  {"q": "Which customers are likely to have high total charges next year?", "route": "prediction", "target": "TotalCharges"},
+  {"q": "How many customers use Fiber optic internet service?", "route": "lookup", "truth": {"col": "InternetService", "eq": "Fiber optic"}},
+  {"q": "How many customers have a Month-to-month contract?", "route": "lookup", "truth": {"col": "Contract", "eq": "Month-to-month"}},
+  {"q": "How many customers have a Two year contract?", "route": "lookup", "truth": {"col": "Contract", "eq": "Two year"}},
+  {"q": "How many customers pay by Electronic check?", "route": "lookup", "truth": {"col": "PaymentMethod", "eq": "Electronic check"}},
+  {"q": "How many customers pay by Bank transfer (automatic)?", "route": "lookup", "truth": {"col": "PaymentMethod", "eq": "Bank transfer (automatic)"}},
+  {"q": "How many customers have DSL?", "route": "lookup", "truth": {"col": "InternetService", "eq": "DSL"}},
+  {"q": "How many customers are Female?", "route": "lookup", "truth": {"col": "gender", "eq": "Female"}},
+  {"q": "How many customers are there?", "route": "lookup", "truth": {"all": true}},
+  {"q": "How many customers churned?", "route": "lookup", "truth": {"col": "Churn", "eq": "Yes"}},
+  {"q": "Count the customers with paperless billing.", "route": "lookup", "truth": {"col": "PaperlessBilling", "eq": "Yes"}},
+  {"q": "What is the average monthly charge?", "route": "lookup", "truth": {"mean": "MonthlyCharges"}}
+]

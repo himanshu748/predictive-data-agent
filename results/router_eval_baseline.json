@@ -1,0 +1,186 @@
+{
+  "router": "deterministic fallback (llm=None)",
+  "summary": {
+    "questions": 18,
+    "route_correct": 18,
+    "prediction_target_correct": 5,
+    "prediction_questions": 7,
+    "lookup_answer_correct": 8,
+    "lookup_questions": 11
+  },
+  "cases": [
+    {
+      "question": "Which customers are most likely to churn?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Predict which customers will churn next month.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "What is the churn risk for each month-to-month customer?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Estimate the probability that each customer leaves.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "How many customers with fiber optic will churn next month?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Forecast the monthly charges for each customer.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "MonthlyCharges",
+      "target": "Churn",
+      "target_ok": false
+    },
+    {
+      "question": "Which customers are likely to have high total charges next year?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "TotalCharges",
+      "target": "Churn",
+      "target_ok": false
+    },
+    {
+      "question": "How many customers use Fiber optic internet service?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 3096.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"InternetService\" AS VARCHAR) ILIKE '%Fiber optic%'",
+      "answer": 3096.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have a Month-to-month contract?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 3875.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"Contract\" AS VARCHAR) ILIKE '%Month-to-month%'",
+      "answer": 3875.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have a Two year contract?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1695.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"Contract\" AS VARCHAR) ILIKE '%Two year%'",
+      "answer": 1695.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers pay by Electronic check?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2365.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"PaymentMethod\" AS VARCHAR) ILIKE '%Electronic check%'",
+      "answer": 2365.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers pay by Bank transfer (automatic)?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1544.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"PaymentMethod\" AS VARCHAR) ILIKE '%Bank transfer (automatic)%'",
+      "answer": 1544.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have DSL?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2421.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"InternetService\" AS VARCHAR) ILIKE '%DSL%'",
+      "answer": 2421.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers are Female?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 3488.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"gender\" AS VARCHAR) ILIKE '%Female%'",
+      "answer": 3488.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers are there?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 7043.0,
+      "sql": "SELECT COUNT(*) AS count FROM data",
+      "answer": 7043.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers churned?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1869.0,
+      "sql": "SELECT COUNT(*) AS count FROM data",
+      "answer": 7043.0,
+      "answer_ok": false
+    },
+    {
+      "question": "Count the customers with paperless billing.",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 4171.0,
+      "sql": "SELECT COUNT(*) AS count FROM data",
+      "answer": 7043.0,
+      "answer_ok": false
+    },
+    {
+      "question": "What is the average monthly charge?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 64.76169246059918,
+      "error": "ValueError('Could not translate lookup question into a safe SELECT')",
+      "answer": null,
+      "answer_ok": false
+    }
+  ]
+}
