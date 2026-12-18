@@ -1,5 +1,9 @@
 # Predictive Data Agent
 
+[![CI](https://github.com/himanshu748/predictive-data-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/himanshu748/predictive-data-agent/actions/workflows/ci.yml)
+
+Advent of TabPFN-4, Door 10 (Best Predictive Agent).
+
 Upload a CSV, ask a plain-language question, and the agent decides whether the answer is already in the table or has to be predicted. Lookup questions are executed as constrained DuckDB SQL; prediction questions are delegated to TabPFN-4.
 
 The demo uses IBM's public Telco customer churn table.
@@ -52,6 +56,27 @@ Answer: 3,096
 ```
 
 The prediction path also reports small data-quality checks (missing cells, duplicates, identifier-like columns, target imbalance) and held-out permutation importance for up to five non-identifier columns.
+
+## Router evaluation
+
+An agent is only as good as its decision about *whether* to predict. `scripts/eval_router.py` scores that decision on labeled questions over the Telco table: the route (lookup vs prediction), the prediction target, and, for lookups, whether the executed SQL answer equals a pandas ground truth. It makes no LLM or TabPFN calls, so it measures the deterministic fallback router, the path used when no language model is configured or the model returns malformed JSON.
+
+| question set | route | prediction target | lookup answer | fully correct |
+|---|---:|---:|---:|---:|
+| 18 development questions, original router | 18/18 | 5/7 | 8/11 | 13/18 |
+| 18 development questions, improved router | 18/18 | 7/7 | 11/11 | 18/18 |
+| 12 held-out questions, improved router | 12/12 | 3/4 | 5/8 | **8/12** |
+
+The improvements (CamelCase-aware column matching that never picks an ID column as a target, Yes/No counts such as "how many customers churned", and `AVG` lookups) were written against the development set, so its 18/18 is an in-sample score. The 12 held-out questions were written after those changes and scored once; **8/12 is the honest number**. The held-out misses are: a paraphrase with no column word ("stop using the service" picked `PhoneService` instead of `Churn`), a numeric column stored as text (`TotalCharges`), a 0/1 column (`SeniorCitizen`) and a lookup phrased as "show the number of".
+
+One held-out miss originally returned the average of `MonthlyCharges` for "average total charges", a confident wrong number. Aggregates now require every word of the column name to appear in the question and otherwise refuse, so that case is an explicit error instead. That change did not alter the held-out score.
+
+```bash
+uv run python scripts/fetch_demo_data.py
+uv run python scripts/eval_router.py                                   # development set
+uv run python scripts/eval_router.py --cases eval/router_cases_heldout.json \
+  --out results/router_eval_heldout.json                              # held-out set
+```
 
 ## Quick start
 
