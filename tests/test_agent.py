@@ -67,3 +67,26 @@ def test_regression_vs_classification_rule():
     few = pd.Series([0, 1] * 15)
     assert PredictiveDataAgent._task_for(many) == "regression"
     assert PredictiveDataAgent._task_for(few) == "classification"
+
+
+def test_router_eval_scores_small_frame():
+    import importlib.util
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "eval_router.py"
+    spec = importlib.util.spec_from_file_location("eval_router", script)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cases = [
+        {"q": "Which customers are likely to churn?", "route": "prediction", "target": "churn"},
+        {"q": "How many customers use the pro plan?", "route": "lookup", "truth": {"col": "plan", "eq": "pro"}},
+        {"q": "What is the average usage?", "route": "lookup", "truth": {"mean": "usage"}},
+    ]
+    rows = mod.score(frame(), cases)
+    assert all(r["route_ok"] for r in rows)
+    assert rows[0]["target_ok"] and rows[1]["answer_ok"] and rows[2]["answer_ok"]
+
+
+def test_partial_column_match_is_refused_not_guessed():
+    data = pd.DataFrame({"MonthlyCharges": [1.0, 2.0], "TotalCharges": ["5", "7"]})
+    assert PredictiveDataAgent._fallback_sql(data, "What is the average total charges?") is None

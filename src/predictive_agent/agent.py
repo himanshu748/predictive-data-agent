@@ -120,15 +120,30 @@ class PredictiveDataAgent:
         return "classification"
 
     @staticmethod
-    def _guess_target(frame: pd.DataFrame, question: str) -> str | None:
+    def _column_words(col: Any) -> list[str]:
+        """Words in a column name: splits snake_case and CamelCase, drops a plural 's'."""
+        text = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(col))
+        words = re.sub(r"[^a-z0-9]+", " ", text.lower()).split()
+        return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words if len(w) > 2]
+
+    @staticmethod
+    def _is_identifier(series: pd.Series) -> bool:
+        return (
+            not pd.api.types.is_numeric_dtype(series)
+            and series.nunique(dropna=True) >= 0.95 * max(1, len(series))
+        )
+
+    @classmethod
+    def _guess_target(cls, frame: pd.DataFrame, question: str) -> str | None:
         q = re.sub(r"[^a-z0-9]+", " ", question.lower())
         best = None
         best_score = 0
         for col in frame.columns:
-            words = [w for w in re.sub(r"[^a-z0-9]+", " ", str(col).lower()).split() if len(w) > 2]
-            score = sum(1 for w in words if w in q)
+            if cls._is_identifier(frame[col]):
+                continue  # an ID column is never a sensible prediction target
+            score = 10 * sum(1 for w in cls._column_words(col) if w in q)
             if str(col).lower() in {"churn", "target", "label", "outcome", "class", "y"}:
-                score += 3
+                score += 3  # conventional target names win only when nothing else matches
             if score > best_score:
                 best, best_score = col, score
         if best is not None:
@@ -136,9 +151,34 @@ class PredictiveDataAgent:
         candidates = [c for c in frame.columns if frame[c].nunique(dropna=True) <= 10]
         return candidates[-1] if candidates else str(frame.columns[-1])
 
+    @classmethod
+    def _mentioned_column(cls, frame: pd.DataFrame, question: str, numeric: bool) -> str | None:
+        """Column whose name words appear in the question, preferring the most matched words."""
+        q = re.sub(r"[^a-z0-9]+", " ", question.lower())
+        best = None
+        for col in frame.columns:
+            if pd.api.types.is_numeric_dtype(frame[col]) != numeric or cls._is_identifier(frame[col]):
+                continue
+            words = cls._column_words(col)
+            hits = sum(1 for w in words if w in q)
+            if words and hits and (best is None or (hits, -len(words)) > best[0]):
+                best = ((hits, -len(words)), col)
+        return best[1] if best else None
+
     @staticmethod
-    def _fallback_sql(frame: pd.DataFrame, question: str) -> str | None:
+    def _quote(col: Any) -> str:
+        return '"' + str(col).replace('"', '""') + '"'
+
+    @classmethod
+    def _fallback_sql(cls, frame: pd.DataFrame, question: str) -> str | None:
         q = question.lower()
+        if re.search(r"\b(average|mean)\b", q):
+            col = cls._mentioned_column(frame, question, numeric=True)
+            # every word of the column name must be in the question; a partial match
+            # ("average total charges" vs MonthlyCharges) is refused, not guessed
+            if col is not None and all(w in re.sub(r"[^a-z0-9]+", " ", q) for w in cls._column_words(col)):
+                return f"SELECT AVG({cls._quote(col)}) AS average FROM data"
+            return None
         if re.search(r"\bhow many|count\b", q):
             best = None
             for col in frame.columns:
@@ -152,7 +192,11 @@ class PredictiveDataAgent:
             if best:
                 _, col, value = best
                 escaped = value.replace("'", "''")
-                return f"SELECT COUNT(*) AS count FROM data WHERE CAST(\"{col}\" AS VARCHAR) ILIKE '%{escaped}%'"
+                return f"SELECT COUNT(*) AS count FROM data WHERE CAST({cls._quote(col)} AS VARCHAR) ILIKE '%{escaped}%'"
+            # "how many churned", "count ... paperless billing": a Yes/No column named in the question
+            col = cls._mentioned_column(frame, question, numeric=False)
+            if col is not None and set(frame[col].dropna().astype(str).unique()) <= {"Yes", "No"}:
+                return f"SELECT COUNT(*) AS count FROM data WHERE CAST({cls._quote(col)} AS VARCHAR) = 'Yes'"
             return "SELECT COUNT(*) AS count FROM data"
         return None
 

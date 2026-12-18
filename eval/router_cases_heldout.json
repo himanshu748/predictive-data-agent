@@ -1,0 +1,14 @@
+[
+  {"q": "Which customers are at risk of cancelling?", "route": "prediction", "target": "Churn"},
+  {"q": "Predict tenure for the newest customers.", "route": "prediction", "target": "tenure"},
+  {"q": "Who will probably stop using the service?", "route": "prediction", "target": "Churn"},
+  {"q": "Estimate each customer's likelihood of signing up for streaming TV.", "route": "prediction", "target": "StreamingTV"},
+  {"q": "How many customers have a One year contract?", "route": "lookup", "truth": {"col": "Contract", "eq": "One year"}},
+  {"q": "How many customers pay by Mailed check?", "route": "lookup", "truth": {"col": "PaymentMethod", "eq": "Mailed check"}},
+  {"q": "How many customers have no internet service?", "route": "lookup", "truth": {"col": "InternetService", "eq": "No"}},
+  {"q": "How many customers have a partner?", "route": "lookup", "truth": {"col": "Partner", "eq": "Yes"}},
+  {"q": "What is the mean tenure?", "route": "lookup", "truth": {"mean": "tenure"}},
+  {"q": "What is the average total charges?", "route": "lookup", "truth": {"mean": "TotalCharges"}},
+  {"q": "How many senior citizens are there?", "route": "lookup", "truth": {"col": "SeniorCitizen", "eq": "1"}},
+  {"q": "Show the number of customers with phone service.", "route": "lookup", "truth": {"col": "PhoneService", "eq": "Yes"}}
+]
