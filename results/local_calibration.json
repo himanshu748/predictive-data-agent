@@ -1,0 +1,46 @@
+{
+  "model": "TabPFN v1 CPU",
+  "train": 800,
+  "validation": 500,
+  "accuracy": 0.794,
+  "accuracy_95": [
+    0.7563735290819746,
+    0.8271433587266328
+  ],
+  "calibration": {
+    "brier": 0.13986592017128582,
+    "baseline_brier": 0.195245,
+    "bins": [
+      {
+        "range": "0\u201320%",
+        "rows": 267,
+        "mean_prediction": 0.05334276307988144,
+        "observed_rate": 0.08614232209737828
+      },
+      {
+        "range": "20\u201340%",
+        "rows": 86,
+        "mean_prediction": 0.29554903178020964,
+        "observed_rate": 0.2558139534883721
+      },
+      {
+        "range": "40\u201360%",
+        "rows": 67,
+        "mean_prediction": 0.5079798814076096,
+        "observed_rate": 0.4925373134328358
+      },
+      {
+        "range": "60\u201380%",
+        "rows": 54,
+        "mean_prediction": 0.691158601531276,
+        "observed_rate": 0.6296296296296297
+      },
+      {
+        "range": "80\u2013100%",
+        "rows": 26,
+        "mean_prediction": 0.8479681060864375,
+        "observed_rate": 0.8076923076923077
+      }
+    ]
+  }
+}

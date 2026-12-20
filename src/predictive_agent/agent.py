@@ -50,6 +50,40 @@ class AgentResult:
     details: dict[str, Any]
 
 
+def accuracy_interval(correct: int, total: int) -> tuple[float, float]:
+    """Two-sided 95% Wilson score interval for independent correctness indicators."""
+    if total <= 0 or not 0 <= correct <= total:
+        raise ValueError("Expected a nonempty test set and a valid correct count")
+    z = 1.959963984540054
+    rate = correct / total
+    scale = 1 + z**2 / total
+    center = (rate + z**2 / (2 * total)) / scale
+    radius = z * ((rate * (1 - rate) + z**2 / (4 * total)) / total) ** 0.5 / scale
+    return max(0.0, center - radius), min(1.0, center + radius)
+
+
+def calibration_report(truth, scores, prior: float) -> dict[str, Any]:
+    """Compare binary probabilities to a constant learned from training labels."""
+    y = np.asarray(truth, dtype=float)
+    p = np.asarray(scores, dtype=float)
+    if (p.ndim != 1 or y.shape != p.shape or not p.size or not 0 <= prior <= 1
+            or not np.isin(y, [0, 1]).all() or not ((p >= 0) & (p <= 1)).all()):
+        raise ValueError("Expected aligned binary labels and finite probabilities")
+    bins = []
+    groups = np.minimum((p * 5).astype(int), 4)
+    for i in range(5):
+        mask = groups == i
+        if mask.any():
+            bins.append({
+                "range": f"{20*i}–{20*(i+1)}%",
+                "rows": int(mask.sum()),
+                "mean_prediction": float(p[mask].mean()),
+                "observed_rate": float(y[mask].mean()),
+            })
+    return {"brier": float(np.mean((p-y)**2)),
+            "baseline_brier": float(np.mean((prior-y)**2)), "bins": bins}
+
+
 class PredictiveDataAgent:
     def __init__(self, llm: ChatLLM | None = None, max_train_rows: int = 5_000, max_predict_rows: int = 1_000) -> None:
         self.llm = llm
@@ -351,6 +385,8 @@ class PredictiveDataAgent:
         X_unlabeled = frame.loc[~labeled].drop(columns=[target])
         task = decision.task or self._task_for(y_labeled)
 
+        if task == "classification" and y_labeled.nunique() < 2:
+            raise ValueError("Classification needs at least two observed classes")
         if len(X_labeled) > self.max_train_rows:
             stratify = y_labeled if task == "classification" else None
             X_labeled, _, y_labeled, _ = train_test_split(
@@ -378,6 +414,7 @@ class PredictiveDataAgent:
             raise ValueError("This dataset is wider than the agent's configured TabPFN column limit")
 
         tabpfn_client.set_access_token(os.environ["TABPFN_TOKEN"])
+        diagnostics = {}
         importance: list[dict[str, float | str]] = []
         started = time.perf_counter()
         if task == "classification":
@@ -393,8 +430,14 @@ class PredictiveDataAgent:
             metrics = {}
             if evaluate:
                 metrics["accuracy"] = float(accuracy_score(y_true, pred))
+                correct = int(np.count_nonzero(np.asarray(y_true) == np.asarray(pred).reshape(-1)))
+                diagnostics["accuracy_95"] = accuracy_interval(correct, len(y_true))
                 if len(labels) == 2:
-                    metrics["roc_auc"] = float(roc_auc_score(y_true == labels[positive_idx], score))
+                    positives = y_true == labels[positive_idx]
+                    if positives.nunique() == 2:
+                        metrics["roc_auc"] = float(roc_auc_score(positives, score))
+                    prior = float((y_train == labels[positive_idx]).mean())
+                    diagnostics["calibration"] = calibration_report(positives, score, prior)
         else:
             model = TabPFNRegressor(model_path="v4_default", random_state=0)
             model.fit(X_train, y_train)
@@ -421,6 +464,14 @@ class PredictiveDataAgent:
         values = [float(score[i]) for i in top]
         metric_text = ", ".join(f"{k}={v:.3f}" for k, v in metrics.items()) or "not held out"
         extras = []
+        if "accuracy_95" in diagnostics:
+            low, high = diagnostics["accuracy_95"]
+            extras.append(f"Holdout accuracy 95% Wilson interval {low:.1%} to {high:.1%}, "
+                          "assuming independent rows. This covers aggregate accuracy only.")
+        if "calibration" in diagnostics:
+            cal = diagnostics["calibration"]
+            extras.append(f"Brier score {cal['brier']:.4f} vs {cal['baseline_brier']:.4f} "
+                          "for the training prevalence. Lower is better.")
         if importance:
             top_feature = importance[0]
             extras.append(f"Strongest held-out signal: `{top_feature['feature']}`.")
@@ -443,6 +494,7 @@ class PredictiveDataAgent:
                 "predict_rows": len(X_predict),
                 "metrics": metrics,
                 "score_label": score_label,
+                "diagnostics": diagnostics,
                 "scored_on": "random holdout" if evaluate else "unlabelled rows",
                 "top": [{"entity": e, "score": s} for e, s in zip(entities, values, strict=True)],
                 "feature_importance": importance,
@@ -454,7 +506,7 @@ class PredictiveDataAgent:
     @staticmethod
     def _positive_index(labels: list[Any]) -> int:
         for i, label in enumerate(labels):
-            if re.search(r"yes|true|churn|fraud|positive|1", str(label), re.IGNORECASE):
+            if re.fullmatch(r"yes|true|churn|churned|fraud|positive|1(?:\.0+)?", str(label).strip(), re.IGNORECASE):
                 return i
         return len(labels) - 1
 

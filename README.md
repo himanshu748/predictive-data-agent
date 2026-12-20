@@ -65,6 +65,36 @@ Answer: 3,096
 
 The prediction path also reports small data-quality checks (missing cells, duplicates, identifier-like columns, target imbalance) and held-out permutation importance for up to five non-identifier columns.
 
+## How trustworthy are the scores?
+
+For classification on a labelled table, the agent reports a 95% Wilson interval for aggregate holdout accuracy. For a binary target it also compares Brier score with a constant prediction equal to training prevalence. Expand the calibration table to see how often outcomes occurred at each score level. Rows without labels get predictions only. A random split assumes exchangeable examples and the interval assumes independent outcomes. Use grouped or temporal validation for related customers or future periods.
+
+### Separate CPU check on IBM Telco
+
+[Recorded results](results/local_calibration.json) · [Reproduction script](scripts/local_calibration.py)
+
+On a stratified random split with 800 training examples and 500 test examples, local TabPFN v1 classified 397 of 500 correctly at a 0.5 threshold. The Wilson interval was 75.6% to 82.7%. Brier score was 0.1399 versus 0.1952 for the training prevalence. These are separate from the TabPFN-4 video measurements.
+
+| Predicted churn | Customers | Average score | Observed churn |
+|---|---:|---:|---:|
+| 0–20% | 267 | 5.3% | 8.6% |
+| 20–40% | 86 | 29.6% | 25.6% |
+| 40–60% | 67 | 50.8% | 49.3% |
+| 60–80% | 54 | 69.1% | 63.0% |
+| 80–100% | 26 | 84.8% | 80.8% |
+
+The highest band contained just 26 customers. Its score is a useful ranking signal, but the observed frequency is too imprecise to promise any one customer's outcome.
+
+Run this optional check in a separate Python 3.12 environment on Linux. It downloads public data and legacy weights on first use. It makes no paid predictions.
+
+```sh
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+python -m pip install scikit-learn==1.6.1 pandas requests duckdb pydantic tabpfn-client==0.11.6
+python -m pip install --no-deps tabpfn==0.1.11
+python scripts/fetch_demo_data.py
+OMP_NUM_THREADS=3 PYTHONPATH=src python scripts/local_calibration.py
+```
+
 ## Current router checks
 
 The deterministic fallback now handles numeric text with blank cells, binary flags, service cancellation paraphrases and short acronyms such as TV. It refuses some ambiguous filters instead of returning the total row count. Review the SQL for unsupported or compound requests.

@@ -83,5 +83,10 @@ if st.button("Run reviewed "+decision.route, type="primary"):
     if result.details.get("top"):
         st.dataframe(pd.DataFrame(result.details["top"]))
         st.caption("Scores apply to "+result.details["scored_on"])
+    calibration = result.details.get("diagnostics", {}).get("calibration")
+    if calibration:
+        st.subheader("How well did scores match outcomes?")
+        st.caption("Each row groups held-out scores. Small groups can give unstable rates.")
+        st.dataframe(pd.DataFrame(calibration["bins"]))
     with st.expander("Execution details"):
         st.json(result.details)
