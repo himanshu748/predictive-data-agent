@@ -88,5 +88,36 @@ def test_router_eval_scores_small_frame():
 
 
 def test_partial_column_match_is_refused_not_guessed():
-    data = pd.DataFrame({"MonthlyCharges": [1.0, 2.0], "TotalCharges": ["5", "7"]})
+    data = pd.DataFrame({"MonthlyCharges": [1.0, 2.0], "TotalCharges": ["5", "unknown"]})
     assert PredictiveDataAgent._fallback_sql(data, "What is the average total charges?") is None
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("What is the average total charges?",6),
+    ("Show the number of customers with phone service.", 2),
+    ("How many senior citizens are there?", 1),
+    ("How many customers without phone service?",1),
+    ("How many customers use the pro plan?",1),
+])
+def test_typed_lookups(question,expected):
+    data=pd.DataFrame({"TotalCharges":["5"," ","7"],"PhoneService":["Yes","No","Yes"],
+                       "SeniorCitizen":[1,0,0],"plan":["pro","pro plus","basic"]})
+    answer=PredictiveDataAgent().ask(data,question)
+    assert answer.route=="lookup"
+    assert next(iter(answer.details["rows"][0].values()))==expected
+
+
+def test_unknown_filter_does_not_silently_count_everyone():
+    assert PredictiveDataAgent._fallback_sql(frame(),"How many customers use the gold plan?") is None
+
+
+def test_historical_churn_is_not_a_forecast():
+    assert PredictiveDataAgent().ask(frame(),"Count churn").details["rows"][0]["count"]==6
+
+
+def test_two_letter_acronym_disambiguates_sibling_services():
+    data = pd.DataFrame({"StreamingTV":["Yes","No","No internet service"],
+                         "StreamingMovies":["Yes","Yes","No internet service"]})
+    for name, count in [("TV",1),("movies",2)]:
+        result = PredictiveDataAgent().ask(data,f"How many customers use streaming {name}?")
+        assert result.details["rows"][0]["count"]==count

@@ -1,0 +1,129 @@
+{
+  "router": "deterministic fallback (llm=None)",
+  "summary": {
+    "questions": 12,
+    "route_correct": 12,
+    "prediction_target_correct": 4,
+    "prediction_questions": 4,
+    "lookup_answer_correct": 8,
+    "lookup_questions": 8
+  },
+  "cases": [
+    {
+      "question": "Which customers are at risk of cancelling?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Predict tenure for the newest customers.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "tenure",
+      "target": "tenure",
+      "target_ok": true
+    },
+    {
+      "question": "Who will probably stop using the service?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Estimate each customer's likelihood of signing up for streaming TV.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "StreamingTV",
+      "target": "StreamingTV",
+      "target_ok": true
+    },
+    {
+      "question": "How many customers have a One year contract?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1473.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"Contract\" AS VARCHAR) = 'One year'",
+      "answer": 1473.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers pay by Mailed check?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1612.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"PaymentMethod\" AS VARCHAR) = 'Mailed check'",
+      "answer": 1612.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have no internet service?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1526.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"InternetService\" AS VARCHAR)) = 'no'",
+      "answer": 1526.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have a partner?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 3402.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"Partner\" AS VARCHAR)) IN ('1','true','yes')",
+      "answer": 3402.0,
+      "answer_ok": true
+    },
+    {
+      "question": "What is the mean tenure?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 32.37114865824223,
+      "sql": "SELECT AVG(\"tenure\") AS average FROM data",
+      "answer": 32.37114865824223,
+      "answer_ok": true
+    },
+    {
+      "question": "What is the average total charges?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2283.3004408418656,
+      "sql": "SELECT AVG(CAST(NULLIF(TRIM(\"TotalCharges\"), '') AS DOUBLE)) AS average FROM data",
+      "answer": 2283.3004408418697,
+      "answer_ok": true
+    },
+    {
+      "question": "How many senior citizens are there?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1142.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"SeniorCitizen\" AS VARCHAR)) IN ('1','true','yes')",
+      "answer": 1142.0,
+      "answer_ok": true
+    },
+    {
+      "question": "Show the number of customers with phone service.",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 6361.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"PhoneService\" AS VARCHAR)) IN ('1','true','yes')",
+      "answer": 6361.0,
+      "answer_ok": true
+    }
+  ]
+}

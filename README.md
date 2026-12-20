@@ -12,6 +12,12 @@ The demo uses IBM's public Telco customer churn table.
 
 **Video:** [Predictive Data Agent — TabPFN-4 demo](https://youtu.be/SezpXFR9vGg)
 
+## Try a decision before spending credits
+
+Fetch the demo CSV and launch Streamlit using the quick start below. Choose the IBM example and try **How many customers use Fiber optic internet service?** The app previews the SQL. Run the lookup to see 3,096 customers. Switch to **Which customers are most likely to churn?** to review the target and task before any prediction request. Prediction requires TabPFN access. Lookup and rules-based routing work without a key.
+
+The app starts in rules mode. Enable the language model for Qwen or a configured endpoint. Remote routing shares the question, schema and example values. The results distinguish random validation rows from unlabelled customers. A high model score alone does not measure reliability.
+
 ## Why this is different from a chatbot over CSV
 
 The agent is deliberately split into two paths:
@@ -59,7 +65,23 @@ Answer: 3,096
 
 The prediction path also reports small data-quality checks (missing cells, duplicates, identifier-like columns, target imbalance) and held-out permutation importance for up to five non-identifier columns.
 
-## Router evaluation
+## Current router checks
+
+The deterministic fallback now handles numeric text with blank cells, binary flags, service cancellation paraphrases and short acronyms such as TV. It refuses some ambiguous filters instead of returning the total row count. Review the SQL for unsupported or compound requests.
+
+| Question set | Earlier result | Current regression result |
+|---|---:|---:|
+| [Development](results/after_dev.json) | 18/18 | 18/18 |
+| [Original holdout](results/after_regression.json) | 8/12 | 12/12 |
+| [Additional questions](results/transfer_regression.json) | [12/16 on first run](results/transfer_eval.json) | 16/16 |
+
+All three sets informed implementation. The 46 passes measure regression coverage on the same IBM table. They do not estimate accuracy on unseen questions or measure the LLM. A prediction case checks the route and target. A lookup additionally executes DuckDB and compares the answer to a pandas reference.
+
+```sh
+uv run python scripts/eval_router.py --cases eval/router_transfer.json --out results/transfer_regression.json
+```
+
+## Original router evaluation
 
 An agent is only as good as its decision about *whether* to predict. `scripts/eval_router.py` scores that decision on labeled questions over the Telco table: the route (lookup vs prediction), the prediction target, and, for lookups, whether the executed SQL answer equals a pandas ground truth. It makes no LLM or TabPFN calls, so it measures the deterministic fallback router, the path used when no language model is configured or the model returns malformed JSON.
 
@@ -69,9 +91,9 @@ An agent is only as good as its decision about *whether* to predict. `scripts/ev
 | 18 development questions, improved router | 18/18 | 7/7 | 11/11 | 18/18 |
 | 12 held-out questions, improved router | 12/12 | 3/4 | 5/8 | **8/12** |
 
-The improvements (CamelCase-aware column matching that never picks an ID column as a target, Yes/No counts such as "how many customers churned", and `AVG` lookups) were written against the development set, so its 18/18 is an in-sample score. The 12 held-out questions were written after those changes and scored once; **8/12 is the honest number**. The held-out misses are: a paraphrase with no column word ("stop using the service" picked `PhoneService` instead of `Churn`), a numeric column stored as text (`TotalCharges`), a 0/1 column (`SeniorCitizen`) and a lookup phrased as "show the number of".
+The improvements (CamelCase-aware column matching that never picks an ID column as a target, Yes/No counts such as "how many customers churned", and `AVG` lookups) were written against the development set, so its 18/18 is an in-sample score. The 12 held-out questions were written after those changes and scored once; **8/12 was the original score**. The original misses were: a paraphrase with no column word ("stop using the service" picked `PhoneService` instead of `Churn`), a numeric column stored as text (`TotalCharges`), a 0/1 column (`SeniorCitizen`) and a lookup phrased as "show the number of".
 
-One held-out miss originally returned the average of `MonthlyCharges` for "average total charges", a confident wrong number. Aggregates now require every word of the column name to appear in the question and otherwise refuse, so that case is an explicit error instead. That change did not alter the held-out score.
+One held-out miss originally returned the average of `MonthlyCharges` for "average total charges", a confident wrong number. At that stage, aggregates required every word of the column name to appear in the question and otherwise refused. The current version parses numeric text when all nonblank cells are numeric. That change did not alter the held-out score.
 
 ```bash
 uv run python scripts/fetch_demo_data.py
@@ -100,7 +122,7 @@ Run the app:
 uv run streamlit run app.py
 ```
 
-Then upload `data/telco_churn.csv` and ask either question.
+Choose the bundled example after downloading the CSV, or upload another table.
 
 ## Configuration
 
@@ -109,7 +131,7 @@ Environment variables:
 - `TABPFN_TOKEN` — required for prediction questions.
 - `HF_TOKEN` — optional; speeds up the first local Qwen download.
 - `PREDICTIVE_AGENT_MODEL_DIR` — optional cache location for the local router model.
-- `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` — optional OpenAI-compatible router. If unset, the agent downloads `Qwen2.5-0.5B-Instruct-Q4_K_M.gguf` from Hugging Face.
+- `AGENT_MODEL_URL`, `AGENT_MODEL_API_KEY`, `AGENT_MODEL` — optional OpenAI-compatible router. When enabled without a remote URL and model, the router uses `Qwen2.5-0.5B-Instruct-Q4_K_M.gguf` from Hugging Face.
 
 ## Safety and failure behavior
 

@@ -51,7 +51,7 @@ class OpenAICompatible:
         self._client = httpx.Client(timeout=60)
         self._url = os.environ["AGENT_MODEL_URL"].rstrip("/") + "/chat/completions"
         self._model = os.environ["AGENT_MODEL"]
-        self._key = os.environ.get("AGENT_MODEL_API_KEY") or os.environ.get("HF_TOKEN")
+        self._key = os.environ.get("AGENT_MODEL_API_KEY")
 
     def complete(self, system: str, user: str) -> str:
         response = self._client.post(

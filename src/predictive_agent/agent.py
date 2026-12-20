@@ -26,11 +26,11 @@ from tabpfn_client import TabPFNClassifier, TabPFNRegressor
 from .llm import ChatLLM, extract_json
 
 PREDICTION_WORDS = re.compile(
-    r"\b(predict|prediction|forecast|likely|likelihood|probability|risk|churn|will|won't|"
+    r"\b(predict|prediction|forecast|likely|likelihood|probability|risk|will|won't|"
     r"next|future|before|expected|estimate)\b",
     re.IGNORECASE,
 )
-LOOKUP_WORDS = re.compile(r"\b(how many|count|total|average|mean|show|list|what was|what is)\b", re.IGNORECASE)
+LOOKUP_WORDS = re.compile(r"\b(how many|number of|count|total|average|mean|show|list|what was|what is)\b", re.IGNORECASE)
 ID_WORDS = ("id", "name", "customer", "user", "account", "entity")
 
 
@@ -124,7 +124,7 @@ class PredictiveDataAgent:
         """Words in a column name: splits snake_case and CamelCase, drops a plural 's'."""
         text = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(col))
         words = re.sub(r"[^a-z0-9]+", " ", text.lower()).split()
-        return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words if len(w) > 2]
+        return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words if len(w) >= 2]
 
     @staticmethod
     def _is_identifier(series: pd.Series) -> bool:
@@ -136,6 +136,10 @@ class PredictiveDataAgent:
     @classmethod
     def _guess_target(cls, frame: pd.DataFrame, question: str) -> str | None:
         q = re.sub(r"[^a-z0-9]+", " ", question.lower())
+        if re.search(r"\b(stop using|leave|leaving|cancel(?:ling|ing)?|discontinue)\b",q):
+            churn = next((c for c in frame if str(c).lower() == "churn"), None)
+            if churn is not None:
+                return churn
         best = None
         best_score = 0
         for col in frame.columns:
@@ -173,31 +177,60 @@ class PredictiveDataAgent:
     def _fallback_sql(cls, frame: pd.DataFrame, question: str) -> str | None:
         q = question.lower()
         if re.search(r"\b(average|mean)\b", q):
-            col = cls._mentioned_column(frame, question, numeric=True)
-            # every word of the column name must be in the question; a partial match
-            # ("average total charges" vs MonthlyCharges) is refused, not guessed
-            if col is not None and all(w in re.sub(r"[^a-z0-9]+", " ", q) for w in cls._column_words(col)):
-                return f"SELECT AVG({cls._quote(col)}) AS average FROM data"
-            return None
-        if re.search(r"\bhow many|count\b", q):
+            # Match full column names. An ambiguous or partially numeric field needs clarification.
+            words = set(cls._column_words(q))
+            matches = [c for c in frame if not re.search(r"(?i)(?:id|identifier)$",str(c)) and cls._column_words(c)
+                       and set(cls._column_words(c)) <= words]
+            if len(matches) != 1 or re.search(r"\b(for|among|where|with|by|excluding)\b",q):
+                return None
+            col = matches[0]
+            values = frame[col].dropna().astype(str).str.strip()
+            values = values[values != ""]
+            parsed = pd.to_numeric(values,errors="coerce")
+            if values.empty or not np.isfinite(parsed).all():
+                return None
+            expr = cls._quote(col)
+            if not pd.api.types.is_numeric_dtype(frame[col]):
+                expr = f"CAST(NULLIF(TRIM({expr}), '') AS DOUBLE)"
+            return f"SELECT AVG({expr}) AS average FROM data"
+        if re.search(r"\b(how many|count|number of)\b", q):
+            if re.search(r"\b(and|or|except|excluding)\b",q):
+                return None
+            for col in frame:
+                words = cls._column_words(col)
+                if not words or not set(words) <= set(cls._column_words(q)):
+                    continue
+                values = set(frame[col].dropna().astype(str).str.lower().unique())
+                negative = bool(re.search(r"\b(no|not|without|non)\b",q))
+                if values and values <= {"0","1","true","false","yes","no"}:
+                    choices = "'0','false','no'" if negative else "'1','true','yes'"
+                    return f"SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST({cls._quote(col)} AS VARCHAR)) IN ({choices})"
+                if not negative and "yes" in values and all(
+                    v in {"yes","no"} or v.startswith("no ") for v in values
+                ):
+                    return f"SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST({cls._quote(col)} AS VARCHAR)) = 'yes'"
+                if negative and "no" in values:
+                    return f"SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST({cls._quote(col)} AS VARCHAR)) = 'no'"
             best = None
             for col in frame.columns:
                 if not (pd.api.types.is_object_dtype(frame[col]) or pd.api.types.is_string_dtype(frame[col])):
                     continue
                 for value in frame[col].dropna().astype(str).unique():
-                    if len(value) >= 3 and value.lower() in q:
+                    if len(value) >= 3 and re.search(r"(?<!\w)" + re.escape(value.lower()) + r"(?!\w)", q):
                         score = len(value)
                         if best is None or score > best[0]:
                             best = (score, col, value)
             if best:
                 _, col, value = best
                 escaped = value.replace("'", "''")
-                return f"SELECT COUNT(*) AS count FROM data WHERE CAST({cls._quote(col)} AS VARCHAR) ILIKE '%{escaped}%'"
+                return f"SELECT COUNT(*) AS count FROM data WHERE CAST({cls._quote(col)} AS VARCHAR) = '{escaped}'"
             # "how many churned", "count ... paperless billing": a Yes/No column named in the question
             col = cls._mentioned_column(frame, question, numeric=False)
             if col is not None and set(frame[col].dropna().astype(str).unique()) <= {"Yes", "No"}:
                 return f"SELECT COUNT(*) AS count FROM data WHERE CAST({cls._quote(col)} AS VARCHAR) = 'Yes'"
-            return "SELECT COUNT(*) AS count FROM data"
+            if re.fullmatch(r"(how many|count|show the number of|number of) (the )?(customers|rows|records|entries)( are there| in total)?[?. ]*",q.strip()):
+                return "SELECT COUNT(*) AS count FROM data"
+            return None
         return None
 
     @staticmethod
@@ -291,8 +324,14 @@ class PredictiveDataAgent:
         if not re.match(r"^\s*select\b", sql, re.IGNORECASE) or ";" in sql.strip().rstrip(";"):
             raise ValueError("Only a single SELECT statement is allowed")
         con = self._sandboxed_connection(frame)
-        result = con.execute(sql).df()
-        answer = result.to_markdown(index=False)
+        try:
+            result = con.execute(sql).df()
+        finally:
+            con.close()
+        try:
+            answer = result.to_markdown(index=False)
+        except ImportError:
+            answer = result.to_string(index=False)
         return AgentResult(
             route="lookup",
             answer=f"Lookup answer:\n\n{answer}",
@@ -350,18 +389,18 @@ class PredictiveDataAgent:
             positive_idx = self._positive_index(labels)
             score = proba[:, positive_idx]
             top = np.argsort(score)[::-1][:5]
-            confidence = "high" if float(np.max(score)) >= 0.8 else "medium" if float(np.max(score)) >= 0.6 else "low"
+            score_label = f"Model probability for class {labels[positive_idx]!r}"
             metrics = {}
             if evaluate:
                 metrics["accuracy"] = float(accuracy_score(y_true, pred))
                 if len(labels) == 2:
-                    metrics["roc_auc"] = float(roc_auc_score(y_true, score))
+                    metrics["roc_auc"] = float(roc_auc_score(y_true == labels[positive_idx], score))
         else:
             model = TabPFNRegressor(model_path="v4_default", random_state=0)
             model.fit(X_train, y_train)
             score = np.asarray(model.predict(X_predict), dtype=float)
             top = np.argsort(score)[::-1][:5]
-            confidence = "medium"
+            score_label = "Predicted target value"
             metrics = {}
             if evaluate:
                 metrics["rmse"] = float(mean_squared_error(y_true, score) ** 0.5)
@@ -390,7 +429,7 @@ class PredictiveDataAgent:
         answer = (
             f"Prediction answer for `{target}` ({task}):\n"
             + "\n".join(f"- {entity}: {value:.3f}" for entity, value in zip(entities, values, strict=True))
-            + f"\n\nValidation: {metric_text}. Confidence: {confidence}."
+            + f"\n\n{score_label}. Validation: {metric_text}."
             + (("\n" + "\n".join(extras)) if extras else "")
         )
         return AgentResult(
@@ -403,6 +442,8 @@ class PredictiveDataAgent:
                 "train_rows": len(X_train),
                 "predict_rows": len(X_predict),
                 "metrics": metrics,
+                "score_label": score_label,
+                "scored_on": "random holdout" if evaluate else "unlabelled rows",
                 "top": [{"entity": e, "score": s} for e, s in zip(entities, values, strict=True)],
                 "feature_importance": importance,
                 "data_checks": data_checks,

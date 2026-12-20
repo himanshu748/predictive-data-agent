@@ -1,0 +1,167 @@
+{
+  "router": "deterministic fallback (llm=None)",
+  "summary": {
+    "questions": 16,
+    "route_correct": 16,
+    "prediction_target_correct": 6,
+    "prediction_questions": 6,
+    "lookup_answer_correct": 10,
+    "lookup_questions": 10
+  },
+  "cases": [
+    {
+      "question": "Which customers will discontinue their subscription?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "Who is likely to add tech support?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "TechSupport",
+      "target": "TechSupport",
+      "target_ok": true
+    },
+    {
+      "question": "Predict the contract for each new customer.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Contract",
+      "target": "Contract",
+      "target_ok": true
+    },
+    {
+      "question": "Estimate future monthly charges.",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "MonthlyCharges",
+      "target": "MonthlyCharges",
+      "target_ok": true
+    },
+    {
+      "question": "Who is likely to start using online backup?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "OnlineBackup",
+      "target": "OnlineBackup",
+      "target_ok": true
+    },
+    {
+      "question": "Which users might leave next quarter?",
+      "expected_route": "prediction",
+      "route": "prediction",
+      "route_ok": true,
+      "expected_target": "Churn",
+      "target": "Churn",
+      "target_ok": true
+    },
+    {
+      "question": "How many customers are male?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 3555.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"gender\" AS VARCHAR) = 'Male'",
+      "answer": 3555.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers are without phone service?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 682.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"PhoneService\" AS VARCHAR)) IN ('0','false','no')",
+      "answer": 682.0,
+      "answer_ok": true
+    },
+    {
+      "question": "Count customers without dependents.",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 4933.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"Dependents\" AS VARCHAR)) IN ('0','false','no')",
+      "answer": 4933.0,
+      "answer_ok": true
+    },
+    {
+      "question": "Show the number of customers paying by Credit card (automatic).",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 1522.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE CAST(\"PaymentMethod\" AS VARCHAR) = 'Credit card (automatic)'",
+      "answer": 1522.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many rows in total?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 7043.0,
+      "sql": "SELECT COUNT(*) AS count FROM data",
+      "answer": 7043.0,
+      "answer_ok": true
+    },
+    {
+      "question": "What is the mean monthly charge?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 64.76169246059918,
+      "sql": "SELECT AVG(\"MonthlyCharges\") AS average FROM data",
+      "answer": 64.76169246059922,
+      "answer_ok": true
+    },
+    {
+      "question": "What fraction of customers are senior citizens on average?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 0.1621468124378816,
+      "sql": "SELECT AVG(\"SeniorCitizen\") AS average FROM data",
+      "answer": 0.1621468124378816,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers have online security?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2019.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"OnlineSecurity\" AS VARCHAR)) = 'yes'",
+      "answer": 2019.0,
+      "answer_ok": true
+    },
+    {
+      "question": "How many customers use streaming movies?",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2732.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"StreamingMovies\" AS VARCHAR)) = 'yes'",
+      "answer": 2732.0,
+      "answer_ok": true
+    },
+    {
+      "question": "Count customers with multiple lines.",
+      "expected_route": "lookup",
+      "route": "lookup",
+      "route_ok": true,
+      "expected_answer": 2971.0,
+      "sql": "SELECT COUNT(*) AS count FROM data WHERE LOWER(CAST(\"MultipleLines\" AS VARCHAR)) = 'yes'",
+      "answer": 2971.0,
+      "answer_ok": true
+    }
+  ]
+}

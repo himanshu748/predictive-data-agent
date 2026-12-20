@@ -1,0 +1,18 @@
+[
+ {"q":"Which customers will discontinue their subscription?","route":"prediction","target":"Churn"},
+ {"q":"Who is likely to add tech support?","route":"prediction","target":"TechSupport"},
+ {"q":"Predict the contract for each new customer.","route":"prediction","target":"Contract"},
+ {"q":"Estimate future monthly charges.","route":"prediction","target":"MonthlyCharges"},
+ {"q":"Who is likely to start using online backup?","route":"prediction","target":"OnlineBackup"},
+ {"q":"Which users might leave next quarter?","route":"prediction","target":"Churn"},
+ {"q":"How many customers are male?","route":"lookup","truth":{"col":"gender","eq":"Male"}},
+ {"q":"How many customers are without phone service?","route":"lookup","truth":{"col":"PhoneService","eq":"No"}},
+ {"q":"Count customers without dependents.","route":"lookup","truth":{"col":"Dependents","eq":"No"}},
+ {"q":"Show the number of customers paying by Credit card (automatic).","route":"lookup","truth":{"col":"PaymentMethod","eq":"Credit card (automatic)"}},
+ {"q":"How many rows in total?","route":"lookup","truth":{"all":true}},
+ {"q":"What is the mean monthly charge?","route":"lookup","truth":{"mean":"MonthlyCharges"}},
+ {"q":"What fraction of customers are senior citizens on average?","route":"lookup","truth":{"mean":"SeniorCitizen"}},
+ {"q":"How many customers have online security?","route":"lookup","truth":{"col":"OnlineSecurity","eq":"Yes"}},
+ {"q":"How many customers use streaming movies?","route":"lookup","truth":{"col":"StreamingMovies","eq":"Yes"}},
+ {"q":"Count customers with multiple lines.","route":"lookup","truth":{"col":"MultipleLines","eq":"Yes"}}
+]
