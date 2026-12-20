@@ -1,5 +1,7 @@
 # Predictive Data Agent
 
+**[Trace the lookup and prediction paths](https://himanshu748.github.io/tabpfn-workshop/agent/#lab)** · Interactive replay using recorded results. No API key required.
+
 [![CI](https://github.com/himanshu748/predictive-data-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/himanshu748/predictive-data-agent/actions/workflows/ci.yml)
 
 Advent of TabPFN-4, Door 10 (Best Predictive Agent).
