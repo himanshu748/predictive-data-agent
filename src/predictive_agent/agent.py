@@ -23,6 +23,14 @@ from sklearn.model_selection import train_test_split
 
 from .llm import ChatLLM, extract_json
 
+try:
+    import tabpfn_client
+    from tabpfn_client import TabPFNClassifier, TabPFNRegressor
+except ModuleNotFoundError as exc:
+    if exc.name != "tabpfn_client":
+        raise
+    tabpfn_client = None
+
 PREDICTION_WORDS = re.compile(
     r"\b(predict|prediction|forecast|likely|likelihood|probability|risk|will|won't|"
     r"next|future|before|expected|estimate)\b",
@@ -411,8 +419,8 @@ class PredictiveDataAgent:
         if X_train.shape[1] > 500:
             raise ValueError("This dataset is wider than the agent's configured TabPFN column limit")
 
-        import tabpfn_client
-        from tabpfn_client import TabPFNClassifier, TabPFNRegressor
+        if tabpfn_client is None:
+            raise RuntimeError("Install tabpfn-client to use hosted predictions")
         tabpfn_client.set_access_token(os.environ["TABPFN_TOKEN"])
         diagnostics = {}
         importance: list[dict[str, float | str]] = []
