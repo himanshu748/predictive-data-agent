@@ -10,7 +10,6 @@ from typing import Any
 import duckdb
 import numpy as np
 import pandas as pd
-import tabpfn_client
 from pydantic import BaseModel, Field, ValidationError
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
@@ -21,7 +20,6 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
-from tabpfn_client import TabPFNClassifier, TabPFNRegressor
 
 from .llm import ChatLLM, extract_json
 
@@ -413,6 +411,8 @@ class PredictiveDataAgent:
         if X_train.shape[1] > 500:
             raise ValueError("This dataset is wider than the agent's configured TabPFN column limit")
 
+        import tabpfn_client
+        from tabpfn_client import TabPFNClassifier, TabPFNRegressor
         tabpfn_client.set_access_token(os.environ["TABPFN_TOKEN"])
         diagnostics = {}
         importance: list[dict[str, float | str]] = []

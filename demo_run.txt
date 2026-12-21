@@ -1,0 +1,12 @@
+How many customers use Fiber optic internet service?
+Lookup answer:
+
+ count
+  3096
+Which customers are likely to churn?
+Route: prediction | Target: Churn
+TabPFN v1 CPU | 800 train, 500 held out | 397/500 correct
+CSV row 2193 | churn score 0.924
+CSV row 329 | churn score 0.901
+CSV row 5370 | churn score 0.898
+Retrospective test. Scores are estimates, not outcomes.

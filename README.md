@@ -10,7 +10,24 @@ Upload a CSV, ask a plain-language question, and the agent decides whether the a
 
 The demo uses IBM's public Telco customer churn table.
 
-**Video:** [Predictive Data Agent — TabPFN-4 demo](https://youtu.be/SezpXFR9vGg)
+**[Watch both routes in 24 seconds](https://himanshu748.github.io/tabpfn-workshop/agent/routes.mp4)** · [Recorded output](demo_run.txt) · [Earlier TabPFN-4 demo](https://youtu.be/SezpXFR9vGg)
+
+### Reproduce the local demonstration
+
+The agent’s fallback router sends the fiber question to DuckDB, which counts **3,096** customers. It selects Churn for the second question. The companion script then fits CPU TabPFN v1 on 800 rows and gets **397 of 500** held-out labels correct (79.4%). Row numbers refer to the original CSV including its header. This retrospective check uses the local calibration pipeline. The hosted application uses v4.
+
+In an isolated Python 3.12 environment run
+
+```bash
+python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install numpy==2.3.5 scikit-learn==1.6.1 pandas requests duckdb pydantic
+python -m pip install --no-deps tabpfn==0.1.11
+python checkpoint.py
+python scripts/fetch_demo_data.py
+OMP_NUM_THREADS=3 PYTHONPATH=src python scripts/demo_routes.py
+```
+
+The checkpoint helper checks the official v1 weights by SHA-256. The code license does not change the model or dataset terms.
 
 ## Try a decision before spending credits
 
